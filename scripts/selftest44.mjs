@@ -15,7 +15,19 @@ const source = fs.readFileSync(path.join(import.meta.dirname, '..', 'lib', 'clie
 
 let loaded = null;
 const fakeElement = (type, props, children) => ({ type, props: props ?? {}, children });
+class FakeComponent {
+  constructor(props) {
+    this.props = props ?? {};
+    this.state = {};
+  }
+
+  setState(next) {
+    this.state = { ...this.state, ...(typeof next === 'function' ? next(this.state) : next) };
+  }
+}
+
 const fakeReact = {
+  Component: FakeComponent,
   createElement: (type, props, ...children) => fakeElement(type, props, children),
   useState: (init) => [typeof init === 'function' ? init() : init, () => {}],
   useEffect: () => {},
@@ -82,7 +94,7 @@ mod.apply(ctx);
 const tree = () => {
   const main = registrations.find((item) => item.spec.name === 'main');
   assert.ok(main, '没注册 sidebar.panellist 的 main');
-  return main.component({});
+  return (main.component.component ?? main.component)({});
 };
 
 // 在假元素树里找 canvas

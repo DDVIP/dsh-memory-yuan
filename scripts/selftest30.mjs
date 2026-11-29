@@ -13,7 +13,19 @@ const source = fs.readFileSync(path.join(import.meta.dirname, '..', 'lib', 'clie
 // ---- 假宿主：window.__ModuleLoader__.load 拿包，require('react') 给最小实现 ----
 let loaded = null;
 const fakeElement = (type, props, children) => ({ type, props: props ?? {}, children });
+class FakeComponent {
+  constructor(props) {
+    this.props = props ?? {};
+    this.state = {};
+  }
+
+  setState(next) {
+    this.state = { ...this.state, ...(typeof next === 'function' ? next(this.state) : next) };
+  }
+}
+
 const fakeReact = {
+  Component: FakeComponent,
   createElement: (type, props, ...children) => fakeElement(type, props, children),
   useState: (init) => [typeof init === 'function' ? init() : init, () => {}],
   useEffect: () => {},
@@ -121,7 +133,9 @@ await check('记忆面板组件渲染不抛错', () => {
 });
 
 await check('星图组件渲染不抛错', () => {
-  const graph = registrations.find((item) => item.component && item.component.name === 'GraphTab');
+  const graph = registrations.find(
+    (item) => item.spec && item.spec.name === 'main' && item.spec.key === 'memory-yuan-graph',
+  );
   assert.ok(graph, '没注册 GraphTab');
   const tree = graph.component({});
   assert.ok(tree === null || typeof tree === 'object');
@@ -134,6 +148,29 @@ await check('左栏图标渲染不抛错', () => {
   assert.ok(icon);
   const tree = icon.component({ size: 18 });
   assert.ok(tree && typeof tree === 'object');
+});
+
+await check('错误边界能接住错误并显示原文', () => {
+  const mod = loaded.factory(fakeRequire);
+  assert.equal(typeof mod.ErrorBoundary, 'function', 'factory 没导出 ErrorBoundary');
+  assert.equal(typeof mod.ErrorBoundary.getDerivedStateFromError, 'function', '缺 getDerivedStateFromError');
+  const instance = new mod.ErrorBoundary({ children: 'ok' });
+  instance.state = mod.ErrorBoundary.getDerivedStateFromError(new Error('boom-test'));
+  const tree = instance.render();
+  const flat = JSON.stringify(tree);
+  assert.ok(flat.includes('记忆面板渲染出错了'), '没显示标题');
+  assert.ok(flat.includes('boom-test'), '没显示错误原文');
+  assert.ok(flat.includes('重试'), '没有重试按钮');
+});
+
+await check('面板与星图都包了错误边界', () => {
+  const panel = registrations.find((item) => item.spec.id === 'memory-yuan-panel');
+  const graph = registrations.find(
+    (item) => item.spec && item.spec.name === 'main' && item.spec.key === 'memory-yuan-graph',
+  );
+  assert.ok(panel && graph, '没找到注册');
+  assert.equal(panel.component.name, 'Guarded', '面板没包错误边界');
+  assert.equal(graph.component.name, 'Guarded', '星图没包错误边界');
 });
 
 console.log(`\nselftest30：${passed} 通过，${failures.length} 失败`);
