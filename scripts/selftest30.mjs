@@ -105,6 +105,13 @@ await check('设置页组件渲染不抛错（抽成独立组件后）', () => {
   assert.ok(tree === null || typeof tree === 'object', '设置页返回了奇怪的东西');
 });
 
+await check('流水页组件渲染不抛错（抽成独立组件后）', () => {
+  const mod = loaded.factory(fakeRequire);
+  assert.equal(typeof mod.StreamsView, 'function', 'factory 没导出 StreamsView');
+  const tree = mod.StreamsView({ request: async () => ({}), setError: () => {} });
+  assert.ok(tree === null || typeof tree === 'object', '流水页返回了奇怪的东西');
+});
+
 await check('记忆面板组件渲染不抛错', () => {
   const panel = registrations.find((item) => item.spec.id === 'memory-yuan-panel');
   assert.ok(panel, '没注册 memory-yuan-panel');
