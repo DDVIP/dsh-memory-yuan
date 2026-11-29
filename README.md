@@ -180,6 +180,19 @@ node scripts/preview.mjs docs/sample-vault       # 看 L0 文本
 - 每次改记忆都会在 `.dsh-memory/backups/` 留一份 `.bak`：同一文件留最近 5 份，跨文件总量超过 300 份或 20MB 时自动删最旧的（保底 20 份）。设置页能看到用量、也能手动清。
 - 时区按本机本地时间（Asia/Shanghai）。
 
+## 静态检查
+
+面板是手写 `h()` 的单文件组件，最容易出的错是**把 hook 写在 early return 之后**——面板一打开 hook 数量变，React 直接崩，整块面板消失（不报错、只是没了）。
+
+现在用 ESLint 的 `react-hooks` 规则把这类问题变成会报错的东西：
+
+```bash
+npm install            # 只装 devDependencies（DSH 安装插件时不装）
+npm run lint           # = eslint lib/client.js
+```
+
+CI 里也跑同一份（见 `.github/workflows/test.yml` 的 `lint` 任务）。改完 `lib/client.js` 先跑 `npm run lint`，比等面板打不开再查省事。
+
 ## License
 
 MIT，见 [LICENSE](./LICENSE)。

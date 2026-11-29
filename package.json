@@ -53,5 +53,12 @@
     "scripts/make-sample.mjs",
     "scripts/preview.mjs",
     "scripts/查原话.mjs"
-  ]
+  ],
+  "devDependencies": {
+    "eslint": "^8.57.1",
+    "eslint-plugin-react-hooks": "^4.6.2"
+  },
+  "scripts": {
+    "lint": "eslint lib/client.js"
+  }
 }

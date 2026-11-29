@@ -12,3 +12,6 @@ scripts/_*.mjs
 *.bak
 
 scripts/_*.py
+
+# 本地 lint 工具（DSH 安装时不装 devDependencies）
+node_modules/
