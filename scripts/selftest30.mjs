@@ -98,6 +98,13 @@ await check('hooks 只能出现在「hooks 区」标记之前', () => {
   assert.equal(bad, null, `hooks 区之后出现了 hook：${bad?.[1]}（面板打开/关闭时 hook 数量会变，React 直接崩）`);
 });
 
+await check('设置页组件渲染不抛错（抽成独立组件后）', () => {
+  const mod = loaded.factory(fakeRequire);
+  assert.equal(typeof mod.SettingsView, 'function', 'factory 没导出 SettingsView');
+  const tree = mod.SettingsView({ request: async () => ({}), setError: () => {} });
+  assert.ok(tree === null || typeof tree === 'object', '设置页返回了奇怪的东西');
+});
+
 await check('记忆面板组件渲染不抛错', () => {
   const panel = registrations.find((item) => item.spec.id === 'memory-yuan-panel');
   assert.ok(panel, '没注册 memory-yuan-panel');
