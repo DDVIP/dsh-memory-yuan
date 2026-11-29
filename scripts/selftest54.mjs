@@ -83,6 +83,16 @@ async function main() {
     assert.match(result.message, /没有这个文件/);
   });
 
+  await check('搜索命中带 Daily/ 前缀，能直接喂给 readStreamFile', async () => {
+    const { searchStreams } = await import('../lib/streamsearch.js');
+    const vaultPath = vaultWithStreams();
+    const result = searchStreams(vaultPath, { query: '星图' });
+    const hit = result.hits[0];
+    assert.match(hit.file, /^(Daily|Projects)\//, `hit.file 应该是相对路径，实际 ${hit.file}`);
+    const read = readStreamFile(vaultPath, hit.file);
+    assert.equal(read.ok, true);
+  });
+
   await check('GET /stream/file：200 + 全文', async () => {
     const vaultPath = vaultWithStreams();
     await withServer(vaultPath, async (port) => {
