@@ -308,21 +308,14 @@ await check('同 title 不同 type：两个文件互不覆盖', () => {
   assert.equal(readFileSync(a.path, 'utf8').includes('同名跨类型'), true);
 });
 
-await check('索引写不进去时：md 仍算成功、index=failed、indexError 带原始错误', async () => {
+await check('锁不可用（.dsh-memory 被占住）：拒绝写入并说清原因', async () => {
   const vault = fresh();
-  // 把 .dsh-memory 挤掉：同名路径先放一个普通文件，mkdir 就会失败
   writeFileSync(join(vault, '.dsh-memory'), 'blocked', 'utf8');
   const tools = toolsOf(vault);
-  const args = { title: '索引写不进去', type: 'knowledge', content: 'x' };
+  const args = { title: '锁坏了不许写', type: 'knowledge', content: 'x' };
   const value = await tools.memory_write.execute(args, { sessionId: 's' });
-  assert.equal(value.ok, true);
-  assert.equal(value.md, 'ok');
-  assert.equal(value.index, 'failed');
-  assert.ok(String(value.indexError ?? '').length > 0, 'indexError 是空的');
-  const text = tools.memory_write.output.render(args, value)[0].text;
-  assert.match(text, /md：ok/);
-  assert.match(text, /索引：failed/);
-  assert.match(text, /别重写/);
+  assert.equal(value.ok, false);
+  assert.match(String(value.message ?? ''), /记忆锁|拒绝写入/);
 });
 
 await check('vault 指向一个文件（建不了目录）：md=failed 且说原因', async () => {

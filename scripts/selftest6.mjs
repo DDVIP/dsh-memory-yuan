@@ -186,13 +186,10 @@ console.log('\n【7】索引失败不冒充写失败');
 const brokenVault = tempVault();
 fs.writeFileSync(path.join(brokenVault, '.dsh-memory'), 'not a dir', 'utf8');
 const brokenTools = Object.fromEntries(createTools({ vaultPath: brokenVault }).map((tool) => [tool.name, tool]));
-await check('md 写成、index 失败：ok=true + index=failed + 带原始错误', async () => {
-  const value = await brokenTools.memory_write.execute({ title: '索引坏了也要能写', type: 'knowledge', content: 'md 落盘优先。' });
-  assert.equal(value.ok, true);
-  assert.equal(value.md, 'ok');
-  assert.equal(value.index, 'failed');
-  assert.match(String(value.indexError), /\S/);
-  assert.ok(fs.existsSync(value.path));
+await check('锁不可用（.dsh-memory 被占住）：拒绝写入并说清原因', async () => {
+  const value = await brokenTools.memory_write.execute({ title: '锁坏了不许写', type: 'knowledge', content: '没有锁就不写，免得两个进程互相覆盖。' });
+  assert.equal(value.ok, false);
+  assert.match(String(value.message ?? ''), /记忆锁|拒绝写入/);
   return { indexError: String(value.indexError).slice(0, 60) };
 });
 
