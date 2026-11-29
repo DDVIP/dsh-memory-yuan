@@ -86,6 +86,18 @@ await check('apply 能跑通并注册 main / sidebar.panellist / shell.overlay',
   assert.ok(names.includes('shell.overlay'), `缺 shell.overlay：${names.join(',')}`);
 });
 
+await check('hooks 不能出现在 early return 之后（Real React 会崩）', () => {
+  const lines = source.split('\n');
+  const returnAt = lines.findIndex((line) => line.includes('if (!isOpen) return null;'));
+  assert.ok(returnAt >= 0, '没找到 early return');
+  const rest = lines.slice(returnAt + 1).join('\n');
+  // 只看到下一个组件函数为止：同一个组件里 early return 之后不能再有 hook。
+  const nextFn = rest.indexOf('\n    function ');
+  const segment = nextFn >= 0 ? rest.slice(0, nextFn) : rest;
+  const bad = segment.match(/\b(useState|useEffect|useCallback|useMemo|useRef|useLayoutEffect)\s*\(/);
+  assert.equal(bad, null, `early return 之后的 hook：${bad?.[1]}（面板一打开就会崩）`);
+});
+
 await check('记忆面板组件渲染不抛错', () => {
   const panel = registrations.find((item) => item.spec.id === 'memory-yuan-panel');
   assert.ok(panel, '没注册 memory-yuan-panel');
