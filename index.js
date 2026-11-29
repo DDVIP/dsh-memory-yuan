@@ -23,6 +23,7 @@ import { charCount, l0Snapshot, l1Snapshot, readHits, writeInjection, writeIndex
 import { registerRoutes } from './lib/api.js';
 import { runDigestNow, startDigestScheduler } from './lib/digest-scheduler.js';
 import { effectiveL1Options } from './lib/l1settings.js';
+import { makeTrustedRequest } from './lib/gate.js';
 
 export const name = 'memory-yuan';
 /**
@@ -166,30 +167,10 @@ export function apply(ctx, config = {}) {
     },
     { label: 'memory-yuan: browser trust gate' },
   );
-  const trustedRequest = (req) => {
-    // 排查用：配置里 gateRoutes: false 可以让路由退回「只绑本机」的老行为。
-    if (config.gateRoutes === false) return true;
-    let connection;
-    try {
-      connection = (gateCtx ?? ctx).get?.('connection');
-    } catch {
-      return false;
-    }
-    if (connection === undefined || connection === null) return true;
-    try {
-      const rejection = connection.requestRejection;
-      if (typeof rejection === 'function') return rejection.call(connection, req) === undefined;
-      const admit = connection.admit;
-      if (typeof admit === 'function') {
-        const answer = admit.call(connection, req);
-        return answer?.rejection === undefined;
-      }
-      return true;
-    } catch {
-      return false;
-    }
-  };
-
+  const trustedRequest = makeTrustedRequest({
+    gateRoutes: config.gateRoutes,
+    getConnection: () => (gateCtx ?? ctx).get?.('connection'),
+  });
   // ---- UI：同源 HTTP 路由。webServer 是可选能力，宿主没装就只少一个 HTTP 面 ----
   // 面板上的「重跑收盘」要模型能力（llm + settings），那在另一个作用域里；
   // 这里用 getter 桥一层：没模型能力时 run 为 null，路由回 501 而不是假装成功。
