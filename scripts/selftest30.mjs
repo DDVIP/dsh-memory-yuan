@@ -86,16 +86,16 @@ await check('apply 能跑通并注册 main / sidebar.panellist / shell.overlay',
   assert.ok(names.includes('shell.overlay'), `缺 shell.overlay：${names.join(',')}`);
 });
 
-await check('hooks 不能出现在 early return 之后（Real React 会崩）', () => {
-  const lines = source.split('\n');
-  const returnAt = lines.findIndex((line) => line.includes('if (!isOpen) return null;'));
-  assert.ok(returnAt >= 0, '没找到 early return');
-  const rest = lines.slice(returnAt + 1).join('\n');
-  // 只看到下一个组件函数为止：同一个组件里 early return 之后不能再有 hook。
+await check('hooks 只能出现在「hooks 区」标记之前', () => {
+  const marker = '// ===== hooks 区结束';
+  const at = source.indexOf(marker);
+  assert.ok(at >= 0, 'client.js 里没有 hooks 区结束标记');
+  const rest = source.slice(at);
+  // 到 MemoryPanel 结束（下一个同级 function）为止
   const nextFn = rest.indexOf('\n    function ');
   const segment = nextFn >= 0 ? rest.slice(0, nextFn) : rest;
   const bad = segment.match(/\b(useState|useEffect|useCallback|useMemo|useRef|useLayoutEffect)\s*\(/);
-  assert.equal(bad, null, `early return 之后的 hook：${bad?.[1]}（面板一打开就会崩）`);
+  assert.equal(bad, null, `hooks 区之后出现了 hook：${bad?.[1]}（面板打开/关闭时 hook 数量会变，React 直接崩）`);
 });
 
 await check('记忆面板组件渲染不抛错', () => {
