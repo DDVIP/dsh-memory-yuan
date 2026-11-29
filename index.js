@@ -107,15 +107,16 @@ export function apply(ctx, config = {}) {
           const selected = selectL0(memories, options);
           const excludeIds = new Set(selected.map((memory) => memory.id));
           // 开局（用户只说了 1–2 句）多给两条：新窗口第一句最需要上下文，之后回到常态。
-          const opening = collectConversationTexts(context).length <= 2;
+          // 注意：一条对话事件都没有（length 0，例如纯系统上下文、或刚建会话还没来信）不算开局。
+          const conversation = collectConversationTexts(context);
+          const opening = conversation.length > 0 && conversation.length <= 2;
           const baseRecall = effectiveL1Options(vaultPath, recallOptions);
           const recall = opening ? { ...baseRecall, maxItems: Math.max(6, baseRecall.maxItems) } : baseRecall;
           // 热度：L1 命中的次数（hits.json）+ 被读过（frontmatter reads）一起当强化信号。
           const hits = readHits(vaultPath);
           const recallSet = { ...recall, excludeIds, hits };
-          const text = buildL1(memories, context, recallSet);
-
           const { rows } = selectL1(memories, context, recallSet);
+          const text = buildL1(memories, context, { ...recallSet, rows });
           writeInjection({
             vaultPath,
             session: context?.agent?.session?.header?.id ?? '',

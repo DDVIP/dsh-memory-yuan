@@ -59,6 +59,7 @@
     "eslint-plugin-react-hooks": "^4.6.2"
   },
   "scripts": {
-    "lint": "eslint lib/client.js"
+    "lint": "eslint lib/client.js",
+    "test": "node scripts/test-all.mjs"
   }
 }
