@@ -67,12 +67,13 @@ await check('写入时自动标过期日', async () => {
   });
   assert.equal(result.ok, true, result.message);
   assert.equal(result.expiresAuto, true);
-  assert.equal(result.expires, '2026-11-29');
+  // 不写死年份：11-29 在 11-30 之后会被认成下一年的截止日（同月同日，年份随运行日期变）。
+  assert.match(result.expires, /^\d{4}-11-29$/);
   autoId = result.id;
   const memory = loadMemories(vault).find((item) => item.id === autoId);
-  assert.equal(memory.expires, '2026-11-29');
+  assert.equal(memory.expires, result.expires);
   const text = fs.readFileSync(memory.path, 'utf8');
-  assert.match(text, /^expires: 2026-11-29$/m);
+  assert.ok(text.includes('expires: ' + result.expires));
 });
 
 await check('render 说明是自动认的', async () => {
