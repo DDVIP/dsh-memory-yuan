@@ -26,7 +26,7 @@ vault 就是一堆 Markdown 文件：一条记忆一个 `.md`，frontmatter 放�
 
 | 层 | 内容 | 什么时候进 |
 | --- | --- | --- |
-| L0 | `pinned: true` 且 `type` 是 `decision` / `preference` | 每一轮都全量注入（默认 ≤12 条 / 800 字） |
+| L0 | `pinned: true`、`status: verified` 且 `type` 是 `decision` / `preference` | 每一轮都全量注入（默认 ≤12 条 / 800 字） |
 | L1 | 按这轮用户消息里的线索做词面检索 | 每轮重算，≤4 条，放提示词尾部 |
 | L2 | 只在工具里给路径 | 模型要全文时自己 `memory_get` |
 

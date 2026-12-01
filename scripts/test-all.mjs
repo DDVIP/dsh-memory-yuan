@@ -9,8 +9,10 @@ import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 import process from 'node:process';
+import { fileURLToPath } from 'node:url';
 
-const root = path.resolve(import.meta.dirname, '..');
+// 不用 import.meta.dirname：Node 20.11 之前没有，声明 >=20 就得兼容旧小版本。
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const scriptsDir = path.join(root, 'scripts');
 const files = fs
   .readdirSync(scriptsDir)
