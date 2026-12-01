@@ -16,7 +16,7 @@ jobs:
       - name: react-hooks 规则（hook 写错位置直接红）
         run: |
           npm install --no-audit --no-fund
-          npx eslint lib/client.js
+          npx eslint lib/ index.js
   test:
     runs-on: ubuntu-latest
     strategy:
