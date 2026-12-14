@@ -164,16 +164,17 @@ node scripts/preview.mjs docs/sample-vault       # 看 L0 文本
 
 ## 安全
 
-面板与星图走的是 `ctx.webServer.register` 注册的 `/memory-yuan/*` 路由。这些路由**只对 DSH 自己的页面开放**：每个请求都先过 DSH 的信任闸（`connection.requestRejection`，0.2.3 及以后是 `connection.admit`），过不了的一律 `403 {"error":"forbidden"}`。
+面板与星图走的是 `ctx.webServer.register` 注册的 `/memory-yuan/*` 路由。这些路由**只对 DSH 自己的页面开放**：每个请求都先过 DSH 的信任闸（`connection.requestRejection`，0.2.3 及以后是 `connection.admit`），过不了的一律 `403 {"error":"forbidden"}`（0.3 起宿主会先挡一道：未登录的请求在到达我们路由前就直接 `401`）。
 
 实测（本机）：无浏览器凭证的 `curl` 打 `/memory-yuan/state` 是 403，带伪造 `Origin` 也是 403；DSH 页面自己带登录凭证，正常。
 
-`engines.dsh` 保持宽松（`>=0.2.1-rc.2 <0.3.0-0 || >=0.2.2-rc.1 <0.3.0-0`）：0.2.3 之前的宿主上没有这套闸，插件会**自动退回只绑本机**——路由仍然只监听本机地址，但不校验调用方来源，安全性弱一些，好处是老版本也能跑。
+`engines.dsh` 放宽到 `>=0.2.1-rc.2 <0.4.0-0`（0.2.x 到 0.3.x 都覆盖）：0.2.3 之前的宿主上没有这套闸，插件会**自动退回只绑本机**——路由仍然只监听本机地址，但不校验调用方来源，安全性弱一些，好处是老版本也能跑。
 
 排查：如果你的面板打不开（极少见，通常是宿主版本的认证方式不同），可以在插件配置里写 `gateRoutes: false` 退回「只绑本机」的老行为——那是已知不安全的模式，只用来定位问题。
 
 ## 兼容与边界
 
+- 实测兼容范围：DSH `0.2.1-rc.2` ~ `0.3.0-rc.1`。0.3 上需要处理的三处：`engines.dsh` 范围不含 0.3.0-rc.1、`dsh.client.inject` 引用了 0.3 已不存在的 `@deepseek-ai/dsh-client-runtime`、bundle 的 `cordis.patch.yml` 被写坏（`- insert:` 被折进注释行，插件行从未插入）。
 - 只依赖 `systemPrompt` 与 `tools`；`webServer` / `llm` / `settings` 是可选能力，`ctx.inject` 按需挂——没装这些服务的宿主上插件照样加载，只是没有面板与收盘。
 - 收盘定时器随 DSH 进程存活：DSH 没开就不跑，过点启动会补跑；每个会话各挂一个定时器，但靠共享的 `digest-state.json` 保证一天只写一次，写摘要还有跨进程锁。
 - 并发写入用 `.dsh-memory/lock` 短时锁 + 写前比对 `expectedUpdatedAt`；同一台机器两个班次同时写，也不会悄悄覆盖。
