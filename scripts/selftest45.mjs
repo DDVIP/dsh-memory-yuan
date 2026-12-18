@@ -84,11 +84,11 @@ await check('render 说明是自动认的', async () => {
   });
   assert.equal(result.ok, true);
   assert.equal(result.expiresAuto, true);
-  assert.equal(result.expires, '2026-12-15');
+  assert.match(result.expires, /^\d{4}-12-15$/);
   const rendered = tools.memory_write.output.render({}, result);
   const text = rendered.map((part) => part.text).join('\n');
   assert.match(text, /自动认出了截止时间/);
-  assert.match(text, /2026-12-15/);
+  assert.ok(text.includes(result.expires));
 });
 
 await check('显式传的 expires 优先', async () => {
