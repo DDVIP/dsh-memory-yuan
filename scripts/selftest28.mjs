@@ -96,7 +96,8 @@ await check('setMemoryExpiry：写进去、改更新日、可清空', () => {
   assert.equal(set.ok, true);
   const raw = fs.readFileSync(made.path, 'utf8');
   assert.match(raw, /^expires: 2026-12-01$/m);
-  assert.match(raw, /^updated_at: 2026-11-24 10:00:00$/m);
+  const expected = new Date('2026-11-24T10:00:00').toISOString();
+  assert.match(raw, new RegExp(`^updated_at: ${expected.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}$`, 'm'));
   const cleared = setMemoryExpiry(made.path, '');
   assert.equal(cleared.ok, true);
   assert.doesNotMatch(fs.readFileSync(made.path, 'utf8'), /^expires:/m);

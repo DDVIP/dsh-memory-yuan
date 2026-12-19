@@ -158,14 +158,25 @@ await check('disputed 不进 L0，也不进 L1', async () => {
   assert.equal(l1.rows.length, 0);
 });
 
-await check('旧文件里的 status: active 读出来视作 verified', () => {
+await check('旧文件 status: active + pinned + evidence 归一为 verified', () => {
   const v = newVault();
   const file = path.join(v, 'Knowledge', '旧条目.md');
   fs.mkdirSync(path.dirname(file), { recursive: true });
-  fs.writeFileSync(file, '---\nid: mem_old\ntype: decision\nstatus: active\ntitle: 旧条目\ntags: [旧]\nconfidence: 0.8\nimportance: 70\npinned: true\n---\n\n## 核心内容\n\n正文\n', 'utf8');
+  fs.writeFileSync(file, '---\nid: mem_old\ntype: decision\nstatus: active\ntitle: 旧条目\ntags: [旧]\nconfidence: 0.8\nimportance: 70\npinned: true\nevidence: 2026-11-23 主人确认\n---\n\n## 核心内容\n\n正文\n', 'utf8');
   const memory = readMemoryFile(file, v);
   assert.equal(memory.status, 'verified');
+  assert.equal(memory.trust, 'verified');
   assert.equal(selectL0(loadMemories(v)).length, 1);
+});
+
+await check('旧文件 status: active 没有 evidence 归一为 unknown，不进 L0', () => {
+  const v = newVault();
+  const file = path.join(v, 'Knowledge', '旧条目无出处.md');
+  fs.mkdirSync(path.dirname(file), { recursive: true });
+  fs.writeFileSync(file, '---\nid: mem_old_no_evidence\ntype: decision\nstatus: active\ntitle: 旧条目无出处\ntags: [旧]\nconfidence: 0.8\nimportance: 70\npinned: true\n---\n\n## 核心内容\n\n正文\n', 'utf8');
+  const memory = readMemoryFile(file, v);
+  assert.equal(memory.trust, 'unknown');
+  assert.equal(selectL0(loadMemories(v)).length, 0);
 });
 
 // ---------- 3) 证据 ----------

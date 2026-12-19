@@ -59,6 +59,12 @@ function instantMs(value) {
   const text = String(value ?? '').trim();
   if (!text) return null;
   if (isValidDateOnly(text)) return Date.parse(`${text}T00:00:00Z`);
+  // 过渡期兼容 0.3.x 旧格式的本地时间（`YYYY-MM-DD HH:MM:SS`）；
+  // 旧记录没有时区，按本地时间解析，与旧读取口径一致。
+  if (/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}$/.test(text)) {
+    const localMs = Date.parse(text.replace(' ', 'T'));
+    return Number.isFinite(localMs) ? localMs : null;
+  }
   if (!isValidIsoTimestamp(text)) return null;
   const parsed = Date.parse(text);
   return Number.isFinite(parsed) ? parsed : null;
@@ -75,7 +81,12 @@ export function recencyWeight(value, now = new Date(), windowDays = 7) {
 }
 
 function recentTimestampOf(memory = {}) {
-  return memory.occurred_at ?? memory.created_at ?? '';
+  // vault 读出的记忆对象沿用旧字段名 createdAt；新格式手写对象可能用 created_at。
+  // 空字符串不占位（readMemoryFile 会把未填的 occurred_at 转成 ''）。
+  if (typeof memory.occurred_at === 'string' && memory.occurred_at.trim()) return memory.occurred_at;
+  if (typeof memory.created_at === 'string' && memory.created_at.trim()) return memory.created_at;
+  if (typeof memory.createdAt === 'string' && memory.createdAt.trim()) return memory.createdAt;
+  return '';
 }
 
 /** 近期块排序分：recency × 0.6 + importance/100 × 0.4。 */

@@ -92,7 +92,7 @@ L1 是词面匹配，不是语义检索。这是刻意的：嵌入模型要额�
 ## 6. 会破坏兼容性的改动（改动前要想清楚）
 
 - **vault 目录结构**是公开契约（`Inbox/` `Decisions/` …）。挪目录会让用户的记忆「消失」，只能在读层做兼容，不能在写层改路径。
-- **frontmatter 字段名**同样是契约（`id` `type` `status` `created_at` `updated_at` `importance` `tags` `pinned` `expires` `evidence` `schema_version`）。
+- **frontmatter 字段名**同样是契约（`id` `type` `status` `created_at` `updated_at` `importance` `tags` `pinned` `expires` `evidence` `schema_version`）。v0.4.0 起新写入额外带 `memory_schema: dsh-memory-yuan` 与 `trust`（`status` 是 lifecycle 四态）：旧客户端继续按合成 `status` 读，旧记录在读取层归一化，不改原文件。
 - **锁目录结构**：0.3.5 起锁目录里多一个 `owner.json`。旧版本看到的还是一个 `EEXIST` 的目录 → 正常等待；新版本看到没有 `owner.json` 的旧锁 → 按 mtime 判定。双向兼容。
 - **工具的 output schema**：字段只能加，不能删或改类型（模型侧与测试都依赖它）。
 

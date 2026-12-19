@@ -52,7 +52,7 @@ function goodFile(name, over = {}) {
 
 goodFile('good.md');
 goodFile('bad-type.md', { id: 'mem_20261125t120001_abcdef02', type: 'idea' });
-goodFile('bad-status.md', { id: 'mem_20261125t120002_abcdef03', status: 'archived' });
+goodFile('bad-status.md', { id: 'mem_20261125t120002_abcdef03', status: 'bogus' });
 goodFile('no-tags.md', { id: 'mem_20261125t120003_abcdef04', tags: '[]' });
 goodFile('tag-type.md', { id: 'mem_20261125t120004_abcdef05', tags: '[decision, 甲]' });
 goodFile('short-core.md', { id: 'mem_20261125t120005_abcdef06', core: '短。' });

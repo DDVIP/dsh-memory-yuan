@@ -44,7 +44,7 @@ console.log('【1】L0 排序与预算');
 for (let i = 0; i < 15; i += 1) {
   writeFile(
     `Decisions/规则${i}.md`,
-    `---\nid: mem_rule_${i}\ntype: decision\nstatus: active\ntitle: 规则 ${i}\nimportance: ${60 + i}\npinned: true\nupdated_at: 2026-11-22 10:00:0${i % 10}\n---\n\n## 核心内容\n\n这是第 ${i} 条规则的正文，用来占字数。\n`,
+    `---\nid: mem_rule_${i}\ntype: decision\nstatus: verified\ntitle: 规则 ${i}\nimportance: ${60 + i}\npinned: true\nupdated_at: 2026-11-22 10:00:0${i % 10}\n---\n\n## 核心内容\n\n这是第 ${i} 条规则的正文，用来占字数。\n`,
   );
 }
 await check('超预算时条数 ≤ maxItems 且字数 ≤ maxChars', () => {

@@ -82,7 +82,8 @@ await check('改标题：title 变、id/status 保留、updated_at 刷新', () =
   const raw = fs.readFileSync(made.path, 'utf8');
   assert.match(raw, /^title: 新标题$/m);
   assert.match(raw, new RegExp(`^id: ${made.id}$`, 'm'));
-  assert.match(raw, /^status: verified$/m);
+  assert.match(raw, /^status: active$/m);
+  assert.match(raw, /^trust: verified$/m);
   assert.equal(path.basename(made.path), path.basename(made.path));
 });
 
