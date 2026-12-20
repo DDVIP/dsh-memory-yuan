@@ -1,5 +1,10 @@
 # 更新记录
 
+## 0.4.4 — 2026-12-20
+
+- 修复 v0.4.3 拆分星图 chunk 时漏掉 `STATUS_COLORS` 定义，导致打开记忆面板报 `ReferenceError: STATUS_COLORS is not defined` 的问题。
+- ESLint 增加 `no-undef: error`，防止拆分/移动代码后再次漏定义。
+
 ## 0.4.3 — 2026-12-20
 
 - 星图代码从 `lib/client.js` 拆到 `lib/client.graph.js`，通过 DSH 的 `__ModuleLoader__` chunk 机制加载；入口声明 `deps: ['./client.graph.js']`。

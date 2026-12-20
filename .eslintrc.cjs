@@ -7,6 +7,8 @@ module.exports = {
   parserOptions: { ecmaVersion: 2022, sourceType: 'module' },
   plugins: ['react-hooks'],
   rules: {
+    // 拆分/移动代码后最容易漏掉的运行期错误
+    'no-undef': 'error',
     // 必须顶层调用、不能写在 if/for/回调里、顺序必须稳定
     'react-hooks/rules-of-hooks': 'error',
     // 依赖数组漏项：先当警告，不挡构建
