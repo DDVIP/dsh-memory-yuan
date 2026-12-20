@@ -178,7 +178,7 @@ node scripts/preview.mjs docs/sample-vault       # 看 L0 文本
 ## 兼容与边界
 
 - 实测兼容范围：DSH `0.2.1-rc.2` ~ `0.3.0-rc.3`（`engines.dsh` 放宽为 `>=0.2.1-rc.2 <0.4.0-0`）。0.3 上需要处理的三处：`engines.dsh` 范围曾不含 0.3.0-rc.1、`dsh.client.inject` 引用了 0.3 已不存在的 `@deepseek-ai/dsh-client-runtime`、bundle 的 `cordis.patch.yml` 被写坏（`- insert:` 被折进注释行，插件行从未插入）。
-- **客户端 chunk**：v0.4.3 起星图在 `lib/client.graph.js`，入口通过 `deps: ['./client.graph.js']` 声明并同步 `require('./client.graph.js')`。依赖宿主的 `__ModuleLoader__` 支持同名目录下的 `client.<name>.js` chunk；旧宿主若没有 chunk 加载能力，面板仍可加载，但星图可能不可用。
+- **客户端 chunk**：v0.4.3 起星图在 `lib/client.graph.js`，入口通过 `deps: ['./client.graph.js']` 声明并同步 `require('./client.graph.js')`。依赖宿主的 `__ModuleLoader__` 支持同名目录下的 `client.<name>.js` chunk；不支持 chunk 的旧宿主客户端会加载失败（面板也不可用），请升级 DSH 或回退到 0.4.2 及以前的单文件版本。
 - 只依赖 `systemPrompt` 与 `tools`；`webServer` / `llm` / `settings` 是可选能力，`ctx.inject` 按需挂——没装这些服务的宿主上插件照样加载，只是没有面板与收盘。
 - 收盘定时器随 DSH 进程存活：DSH 没开就不跑，过点启动会补跑；每个会话各挂一个定时器，但靠共享的 `digest-state.json` 保证一天只写一次，写摘要还有跨进程锁。
 - 并发写入用 `.dsh-memory/lock` 短时锁 + 写前比对 `expectedUpdatedAt`；同一台机器两个班次同时写，也不会悄悄覆盖。
