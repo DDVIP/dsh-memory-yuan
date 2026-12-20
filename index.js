@@ -17,9 +17,9 @@
  */
 import { DEFAULT_VAULT, loadMemories } from './lib/vault.js';
 import { L0_DEFAULTS, renderL0, selectL0 } from './lib/l0.js';
-import { L1_DEFAULTS, buildL1, collectConversationTexts, selectL1 } from './lib/l1.js';
+import { L1_DEFAULTS, buildL1, collectConversationTexts, previousL1Seen, selectL1 } from './lib/l1.js';
 import { createTools } from './lib/tools.js';
-import { charCount, l0Snapshot, l1Snapshot, readHits, writeInjection, writeIndex } from './lib/snapshot.js';
+import { charCount, l0Snapshot, l1Snapshot, readHits, readInjection, writeInjection, writeIndex } from './lib/snapshot.js';
 import { registerRoutes } from './lib/api.js';
 import { runDigestNow, startDigestScheduler } from './lib/digest-scheduler.js';
 import { effectiveL1Options } from './lib/l1settings.js';
@@ -115,14 +115,24 @@ export function apply(ctx, config = {}) {
           const recall = opening ? { ...baseRecall, maxItems: Math.max(6, baseRecall.maxItems) } : baseRecall;
           // 热度：L1 命中的次数（hits.json）+ 被读过（frontmatter reads）一起当强化信号。
           const hits = readHits(vaultPath);
-          const recallSet = { ...recall, excludeIds, hits };
+          const session = String(context?.agent?.session?.header?.id ?? context?.agent?.session?.id ?? '').trim();
+          const previous = readInjection(vaultPath);
+          const seenList = previousL1Seen(previous, session);
+          if (!session) console.warn('[memory-yuan] 本轮没有 session 标识，L1 会话去重关闭');
+          const seenIds = new Set(seenList);
+          const recallSet = { ...recall, excludeIds, seenIds, hits };
           const { rows } = selectL1(memories, context, recallSet);
           const text = buildL1(memories, context, { ...recallSet, rows });
+          const l1 = l1Snapshot(rows);
+          const hitL1 = session ? l1.filter((row) => !seenIds.has(row.id)) : l1;
+          const nextSeen = session ? [...new Set([...seenList, ...l1.map((row) => row.id)])] : [];
           writeInjection({
             vaultPath,
-            session: context?.agent?.session?.header?.id ?? '',
+            session,
+            l1Seen: nextSeen,
             l0: l0Snapshot(selected),
-            l1: l1Snapshot(rows),
+            l1,
+            hitL1,
             chars: {
               l0: charCount(renderL0(selected, options)),
               l1: charCount(text),

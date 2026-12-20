@@ -63,6 +63,7 @@
     "index.js",
     "lib/",
     "domain/",
+    "infrastructure/",
     "cordis.patch.yml",
     "README.md",
     "LICENSE",
@@ -75,7 +76,7 @@
     "eslint-plugin-react-hooks": "^4.6.2"
   },
   "scripts": {
-    "lint": "eslint domain/ lib/ index.js",
+    "lint": "eslint domain/ lib/ infrastructure/ index.js",
     "test": "node scripts/test-all.mjs"
   }
 }
