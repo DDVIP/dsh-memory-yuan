@@ -133,3 +133,9 @@ L1 是词面匹配，不是语义检索。这是刻意的：嵌入模型要额�
 **决定（2026-12-20）**：`memory_migrate` 支持 `schema: true` 给旧格式记忆补 `memory_schema` / `schema_version` / `trust`，默认只读预览；正式执行前先全量备份并写 sha256 清单，再按批事务写入，完成后逐文件校验。`memory_migrate_undo` 按 `jobId` 用备份 + 清单 + 逐文件 hash 还原，外部改过或目标冲突的条目跳过并列为冲突，可重复调用。
 
 **边界**：只改 frontmatter 与 Inbox 到标准目录的移动，不自动改写无法确认的旧 id / 未知格式；目标冲突不覆盖；源文件在预览后被改动则跳过。撤销不删除归属不明的目标。
+
+## 11. 近期记忆块与搜索语法（v0.4.2）
+
+**决定（2026-12-20）**：近期块（`inject.recentBlock.enabled`）默认关闭；启用时每个 session 只在首轮注入一次，后续轮次仅当用户显式点名时才再注入。候选限 `decision`/`preference`/`project-state`、`lifecycle: active`、`trust: verified`、`occurred_at`（无则 `created_at`）在 7 天内；按 `recency×0.6 + importance/100×0.4` 排序，最多 5 条、最多 600 估算 token，且受总预算和 L0 占用的剩余额度约束；与 L0 去重、不占 L1 已注入名额。首轮即使没选出条目也写 `recentSeen: []` 标记该会话已尝试。
+
+**搜索语法**：`memory_search` 与流水搜索共用 `type:`/`tag:`/`before:`/`after:` 前缀（`type:daily|project` 只用于流水）；未知前缀、空值、非法日期按普通词处理；`before`/`after` 对记忆按 `updated` 日期严格过滤，对流水只按 Daily 文件名日期过滤（项目日志不受日期限制）。

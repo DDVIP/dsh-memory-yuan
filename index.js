@@ -18,12 +18,14 @@
 import { DEFAULT_VAULT, loadMemories } from './lib/vault.js';
 import { L0_DEFAULTS, renderL0, selectL0 } from './lib/l0.js';
 import { L1_DEFAULTS, buildL1, collectConversationTexts, previousL1Seen, selectL1 } from './lib/l1.js';
+import { buildRecentPlan, recentConfigOf } from './lib/recent.js';
 import { createTools } from './lib/tools.js';
-import { charCount, l0Snapshot, l1Snapshot, readHits, readInjection, writeInjection, writeIndex } from './lib/snapshot.js';
+import { charCount, l0Snapshot, l1Snapshot, recentSnapshot, readHits, readInjection, writeInjection, writeIndex } from './lib/snapshot.js';
 import { registerRoutes } from './lib/api.js';
 import { runDigestNow, startDigestScheduler } from './lib/digest-scheduler.js';
 import { effectiveL1Options } from './lib/l1settings.js';
 import { makeTrustedRequest } from './lib/gate.js';
+import { estimateTokens } from './domain/recall.js';
 
 export const name = 'memory-yuan';
 /**
@@ -34,10 +36,13 @@ export const name = 'memory-yuan';
 export const inject = ['systemPrompt', 'tools'];
 
 const STANDING_NAME = 'memory-yuan:standing';
+const RECENT_NAME = 'memory-yuan:recent';
 const RECALL_NAME = 'memory-yuan:recall';
 
 /** memory-evolve 的快照在 order 500，L0 紧跟其后。 */
 const STANDING_ORDER = 600;
+/** 近期块：L0 之后、L1 之前；默认关闭，开启才注册输出。 */
+const RECENT_ORDER = 8500;
 /**
  * L1 每轮内容都会变；系统提示词按前缀缓存，放太靠前会让后面所有段失配。
  * 放到 HARNESS_SOURCE(10000) 之前，只让尾部一小段失效。
@@ -58,7 +63,8 @@ export function apply(ctx, config = {}) {
     minScore: config.l1MinScore ?? L1_DEFAULTS.minScore,
     maxCoreChars: config.l1MaxCoreChars ?? L1_DEFAULTS.maxCoreChars,
   };
-  const uiBudget = config.uiBudget ?? 4000;
+  const recentOptions = recentConfigOf(config);
+  const uiBudget = recentOptions.budgetTokens;
 
   /** 注册一个注入段，把 "already registered" 吞掉（旧 loader 会装配两次）。 */
   const registerSection = (section, label) => {
@@ -97,6 +103,38 @@ export function apply(ctx, config = {}) {
   );
 
   // ---- L1：按这轮对话的线索检索，命中才注入；顺手写 UI 快照 ----
+  // ---- 近期块（可选，默认关闭）：每个会话首轮注入一次 ----
+  registerSection(
+    {
+      name: RECENT_NAME,
+      order: config.recentOrder ?? RECENT_ORDER,
+      text: (context) => {
+        try {
+          if (!recentOptions.enabled) return '';
+          const memories = loadMemories(vaultPath);
+          const selected = selectL0(memories, options);
+          const l0Text = renderL0(selected, options);
+          const previous = readInjection(vaultPath);
+          const plan = buildRecentPlan({
+            memories,
+            context,
+            previous,
+            l0Ids: selected.map((memory) => memory.id),
+            l0Text,
+            budgetTokens: recentOptions.budgetTokens,
+            options: recentOptions,
+          });
+          if (plan.sessionMissing) console.warn('[memory-yuan] 本轮没有 session 标识，近期块不注入');
+          return plan.text;
+        } catch (error) {
+          console.warn('[memory-yuan] 近期块生成失败：', error?.message ?? error);
+          return '';
+        }
+      },
+    },
+    'memory-yuan: recent block',
+  );
+
   registerSection(
     {
       name: RECALL_NAME,
@@ -106,6 +144,7 @@ export function apply(ctx, config = {}) {
           const memories = loadMemories(vaultPath);
           // 每次自己算一遍（0.03ms）：多会话并发时共享的 currentL0 会串到别的会话上。
           const selected = selectL0(memories, options);
+          const l0Text = renderL0(selected, options);
           const excludeIds = new Set(selected.map((memory) => memory.id));
           // 开局（用户只说了 1–2 句）多给两条：新窗口第一句最需要上下文，之后回到常态。
           // 注意：一条对话事件都没有（length 0，例如纯系统上下文、或刚建会话还没来信）不算开局。
@@ -117,10 +156,20 @@ export function apply(ctx, config = {}) {
           const hits = readHits(vaultPath);
           const session = String(context?.agent?.session?.header?.id ?? context?.agent?.session?.id ?? '').trim();
           const previous = readInjection(vaultPath);
+          const recentPlan = buildRecentPlan({
+            memories,
+            context,
+            previous,
+            l0Ids: excludeIds,
+            l0Text,
+            budgetTokens: recentOptions.budgetTokens,
+            options: recentOptions,
+          });
+          const recentIds = new Set(recentPlan.rows.map((row) => row.memory.id));
           const seenList = previousL1Seen(previous, session);
           if (!session) console.warn('[memory-yuan] 本轮没有 session 标识，L1 会话去重关闭');
           const seenIds = new Set(seenList);
-          const recallSet = { ...recall, excludeIds, seenIds, hits };
+          const recallSet = { ...recall, excludeIds: new Set([...excludeIds, ...recentIds]), seenIds, hits };
           const { rows } = selectL1(memories, context, recallSet);
           const text = buildL1(memories, context, { ...recallSet, rows });
           const l1 = l1Snapshot(rows);
@@ -130,11 +179,20 @@ export function apply(ctx, config = {}) {
             vaultPath,
             session,
             l1Seen: nextSeen,
+            recentSeen: recentOptions.enabled ? recentPlan.recentSeen : undefined,
             l0: l0Snapshot(selected),
             l1,
+            recent: recentOptions.enabled && !recentPlan.sessionMissing ? recentSnapshot(recentPlan.rows) : undefined,
+            tokens: {
+              l0: estimateTokens(l0Text),
+              recent: recentPlan.tokens,
+              l1: estimateTokens(text),
+              budget: uiBudget,
+            },
             hitL1,
             chars: {
-              l0: charCount(renderL0(selected, options)),
+              l0: charCount(l0Text),
+              recent: charCount(recentPlan.text),
               l1: charCount(text),
               budget: uiBudget,
             },
