@@ -139,10 +139,10 @@ async function main() {
     assert.match(value.message, /没有这条/);
   });
 
-  await check('工具注册：memory_explain 是第 13 个', () => {
+  await check('工具注册：memory_explain 已注册（十四个工具）', () => {
     const vault = tmpVault();
     const tools = Object.fromEntries(createTools({ vaultPath: vault }).map((tool) => [tool.name, tool]));
-    assert.equal(Object.keys(tools).length, 13);
+    assert.equal(Object.keys(tools).length, 14);
     assert.ok(tools.memory_explain);
   });
 

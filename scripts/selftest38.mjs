@@ -87,9 +87,9 @@ function call(method, url, body) {
   });
 }
 
-await check('memory_migrate 已注册（十三个工具）', () => {
+await check('memory_migrate 已注册（十四个工具）', () => {
   assert.ok(tools.memory_migrate, '没有 memory_migrate');
-  assert.equal(Object.keys(tools).length, 13);
+  assert.equal(Object.keys(tools).length, 14);
 });
 
 await check('splitEntries 按 § 分条、剥日期与 summary', () => {

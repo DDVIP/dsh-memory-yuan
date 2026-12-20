@@ -89,7 +89,8 @@ schema_version: 1
 | `memory_export` | 导出记忆包（Markdown + MANIFEST.json 里每个文件的 sha256） |
 | `memory_import` | 导入记忆包：先校验，同名不同内容另存，不覆盖 |
 | `memory_archive` | 归档 / 恢复一条：挪进 Archive/，不删文件 |
-| `memory_migrate` | 把旧库（dsh-memory-evolve 的 MEMORY.md / USER.md / KEY.md）拆进 Inbox，默认 dryRun |
+| `memory_migrate` | 把旧库（dsh-memory-evolve 的 MEMORY.md / USER.md / KEY.md）拆进 Inbox；传 `schema: true` 给旧格式记忆补 v0.4 schema（默认先 dryRun 预览），全量备份后分批迁移 |
+| `memory_migrate_undo` | 按 jobId 撤销一次 schema 迁移：逐文件校验 sha256，冲突或外部改过的条目跳过并列清单 |
 
 ## 界面
 

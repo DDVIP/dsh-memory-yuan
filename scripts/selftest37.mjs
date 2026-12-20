@@ -46,10 +46,10 @@ function memoryFileAt(rel) {
   return path.join(vault, rel);
 }
 
-await check('memory_archive 已注册（十三个工具）', () => {
+await check('memory_archive 已注册（十四个工具）', () => {
   assert.ok(Array.isArray(createTools({ vaultPath: vault })));
   assert.ok(tools.memory_archive, '没有 memory_archive');
-  assert.equal(Object.keys(tools).length, 13);
+  assert.equal(Object.keys(tools).length, 14);
 });
 
 await check('归档把文件挪进 Archive/ 且原路径消失', async () => {

@@ -120,9 +120,9 @@ await check('id 重复是 error', () => {
 
 console.log('3) 工具与 HTTP');
 const tools = Object.fromEntries(createTools({ vaultPath: vault }).map((tool) => [tool.name, tool]));
-await check('注册了 memory_lint（十三个工具）', () => {
+await check('注册了 memory_lint（十四个工具）', () => {
   assert.ok(tools.memory_lint);
-  assert.equal(Object.keys(tools).length, 13);
+  assert.equal(Object.keys(tools).length, 14);
 });
 await check('工具执行 + render', async () => {
   const value = await tools.memory_lint.execute({ max: 3 });

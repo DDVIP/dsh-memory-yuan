@@ -148,7 +148,7 @@ check('l0MaxItems=1 只注入一条', () => {
 });
 
 console.log('4) 工具形状');
-check('注册了十三个工具', () => {
+check('注册了十四个工具', () => {
   assert.deepEqual(tools.map((tool) => tool.name).sort(), [
     'memory_archive',
     'memory_digest',
@@ -158,6 +158,7 @@ check('注册了十三个工具', () => {
     'memory_import',
     'memory_lint',
     'memory_migrate',
+    'memory_migrate_undo',
     'memory_review',
     'memory_search',
     'memory_tend',

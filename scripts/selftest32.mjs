@@ -231,9 +231,9 @@ await check('POST /evidence 传空串能清空', async () => {
   assert.equal(detail.body.evidence, '');
 });
 
-await check('工具层注册十三个工具', () => {
+await check('工具层注册十四个工具', () => {
   const tools = createTools({ vaultPath: vault });
-  assert.equal(tools.length, 13);
+  assert.equal(tools.length, 14);
 });
 
 console.log(`\n${pass} 通过，${failures.length} 失败`);
