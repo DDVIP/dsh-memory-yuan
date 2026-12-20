@@ -142,7 +142,7 @@ L1 是词面匹配，不是语义检索。这是刻意的：嵌入模型要额�
 
 ## 12. UI 拆分与三平台 CI（v0.4.3）
 
-**探针结论（2026-12-20）**：运行时 `3.0.0-rc.3` 的 `@deepseek-ai/dsh-client-modules` 支持 `window.__ModuleLoader__.load({ id, chunk: 'client.<name>.js', factory(require) { const module = { exports: {} }; ...; return module.exports; } })`；入口用 `deps: ['./client.<name>.js']` 声明，`require('./client.<name>.js')` 同步取导出；宿主静态路由只接受同目录、匹配 `client.<name>.js` 的 chunk 文件（不接受 `client.node.js`）。因此星图物理拆分为 `lib/client.graph.js`，入口 `lib/client.js` 保留，`dsh-memory-yuan` 的 client 入口不变。
+**探针结论（2026-12-20）**：运行时 `0.3.0-rc.3` 的 `@deepseek-ai/dsh-client-modules` 支持 `window.__ModuleLoader__.load({ id, chunk: 'client.<name>.js', factory(require) { const module = { exports: {} }; ...; return module.exports; } })`；入口用 `deps: ['./client.<name>.js']` 声明，`require('./client.<name>.js')` 同步取导出；宿主静态路由只接受同目录、匹配 `client.<name>.js` 的 chunk 文件（不接受 `client.node.js`）。因此星图物理拆分为 `lib/client.graph.js`，入口 `lib/client.js` 保留，`dsh-memory-yuan` 的 client 入口不变。
 
 **体检页签**：星图顶部新增「体检」只读页签，复用 `/review` 五组单子（stale / unused / merge / noEvidence / expired）；点击条目回星图高亮对应节点，不改变任何状态。
 
