@@ -157,7 +157,7 @@ test('applySchemaMigration：全量备份、分批写入、移动 Inbox verified
   assert.equal(oldData.schema_version, 1);
   assert.equal(oldData.status, 'active');
   assert.equal(oldData.trust, 'verified');
-  assert.equal(oldData.created_at, '2026-01-01T00:00:00.000Z');
+  assert.equal(oldData.created_at, new Date('2026-01-01T08:00:00').toISOString());
   assert.equal(parseFrontmatter(oldText).body, parseFrontmatter(before.get('Knowledge/旧知识.md')).body);
   assert.equal(fs.existsSync(path.join(vault, 'Inbox/待确认知识.md')), false);
   assert.equal(fs.existsSync(path.join(vault, 'Knowledge/待确认知识.md')), true);
