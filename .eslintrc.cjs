@@ -16,13 +16,5 @@ module.exports = {
     // 单个函数太绕，说明该抽子函数了
     complexity: ['warn', 15],
   },
-  overrides: [
-    {
-      // 现状豁免：这个文件还没拆完（设计文档第 10 步会拆成多个视图组件）。
-      // 拆完之后把这条 overrides 删掉，让 max-lines 重新管它。
-      files: ['lib/client.js'],
-      rules: { 'max-lines': 'off' },
-    },
-  ],
   ignorePatterns: ['node_modules/', 'scripts/', 'docs/'],
 };

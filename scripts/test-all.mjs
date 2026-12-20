@@ -16,7 +16,13 @@ const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const scriptsDir = path.join(root, 'scripts');
 const files = fs
   .readdirSync(scriptsDir)
-  .filter((name) => name === 'smoke.mjs' || name === 'smoke-l1.mjs' || /^selftest.*\.mjs$/.test(name))
+  .filter(
+    (name) =>
+      name === 'smoke.mjs' ||
+      name === 'smoke-l1.mjs' ||
+      name === 'platform-check.mjs' ||
+      /^selftest.*\.mjs$/.test(name),
+  )
   .filter((name) => !name.startsWith('_'))
   .sort();
 

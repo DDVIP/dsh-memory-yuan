@@ -12,8 +12,10 @@ import fs from 'node:fs';
 import path from 'node:path';
 
 const source = fs.readFileSync(path.join(import.meta.dirname, '..', 'lib', 'client.js'), 'utf8');
+const graphSource = fs.readFileSync(path.join(import.meta.dirname, '..', 'lib', 'client.graph.js'), 'utf8');
 
 let loaded = null;
+let loadedChunk = null;
 const fakeElement = (type, props, children) => ({ type, props: props ?? {}, children });
 class FakeComponent {
   constructor(props) {
@@ -39,7 +41,8 @@ const fakeReact = {
 globalThis.window = {
   __ModuleLoader__: {
     load: (mod) => {
-      loaded = mod;
+      if (mod.chunk) loadedChunk = mod;
+      else loaded = mod;
     },
   },
   innerWidth: 1200,
@@ -51,11 +54,19 @@ globalThis.requestAnimationFrame = (fn) => {
   return 1;
 };
 globalThis.cancelAnimationFrame = () => {};
+let graphModule = null;
 const fakeRequire = (name) => {
   if (name === 'react') return fakeReact;
+  if (name === './client.graph.js') {
+    if (!loadedChunk) throw new Error('unexpected require: graph chunk not registered');
+    if (!graphModule) graphModule = loadedChunk.factory(fakeRequire);
+    return graphModule;
+  }
   throw new Error(`unexpected require: ${name}`);
 };
 
+// eslint-disable-next-line no-new-func
+new Function('window', 'require', graphSource)(globalThis.window, fakeRequire);
 // eslint-disable-next-line no-new-func
 new Function('window', 'require', source)(globalThis.window, fakeRequire);
 

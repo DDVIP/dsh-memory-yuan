@@ -105,7 +105,7 @@ schema_version: 1
 
 - **记忆面板**（会话头部「记忆」）：这一轮带了什么（L0/L1 各几条、命中词）、最近写入、今天流水；每轮字数是写进 `last-inject.json` 的实算值，不是估算。下面还有「今天的收盘」，能直接看、直接改。
 - **体检**：五张单子，每条附「建议」与「为什么」，能直接点「照建议处理」；合并候选能「对比两条」平铺对照、也能「都留着（不是重复）」；结构体检每条问题带「修」按钮（能自动修 11 类结构问题）。
-- **记忆星图**（左栏）：节点=一条记忆，半径按重要性，颜色按类型，连线=同标签或标题词重合；深空底、按类型聚团，点节点看全文、悬停看摘要；拖拽平移、拖节点调位置（记住）、滚轮缩放（以鼠标为中心）、双击复位、右键出菜单（确认 / 每轮注入 / 废弃 / 归档）、导出 PNG。
+- **记忆星图**（左栏）：节点=一条记忆，半径按重要性，颜色按类型，连线=同标签或标题词重合；深空底、按类型聚团，点节点看全文、悬停看摘要；拖拽平移、拖节点调位置（记住）、滚轮缩放（以鼠标为中心）、双击复位、右键出菜单（确认 / 每轮注入 / 废弃 / 归档）、导出 PNG。顶部可切到只读的「体检」页签：复用记忆体检的五组单子，点条目会回到图里高亮对应节点。星图代码已拆到 `lib/client.graph.js`，由 `__ModuleLoader__` chunk 加载。
 - **全部**：搜索、按类型/状态筛、编辑、删除（移到 Archive）、补出处（从会话存档里找原话）。
 - **流水**：把 `Daily/` 与 `Projects/` 当全文库，按词找某句话是哪天写的；同样支持 `type:daily|project`、`tag:`、`before:`、`after:`。
 - **设置**：L1 的四个参数（最多几条、至少命中词、最低分、标题标签命中）、备份目录用量与清理。
@@ -177,7 +177,8 @@ node scripts/preview.mjs docs/sample-vault       # 看 L0 文本
 
 ## 兼容与边界
 
-- 实测兼容范围：DSH `0.2.1-rc.2` ~ `0.3.0-rc.1`。0.3 上需要处理的三处：`engines.dsh` 范围不含 0.3.0-rc.1、`dsh.client.inject` 引用了 0.3 已不存在的 `@deepseek-ai/dsh-client-runtime`、bundle 的 `cordis.patch.yml` 被写坏（`- insert:` 被折进注释行，插件行从未插入）。
+- 实测兼容范围：DSH `0.2.1-rc.2` ~ `0.3.0-rc.3`（`engines.dsh` 放宽为 `>=0.2.1-rc.2 <0.4.0-0`）。0.3 上需要处理的三处：`engines.dsh` 范围曾不含 0.3.0-rc.1、`dsh.client.inject` 引用了 0.3 已不存在的 `@deepseek-ai/dsh-client-runtime`、bundle 的 `cordis.patch.yml` 被写坏（`- insert:` 被折进注释行，插件行从未插入）。
+- **客户端 chunk**：v0.4.3 起星图在 `lib/client.graph.js`，入口通过 `deps: ['./client.graph.js']` 声明并同步 `require('./client.graph.js')`。依赖宿主的 `__ModuleLoader__` 支持同名目录下的 `client.<name>.js` chunk；旧宿主若没有 chunk 加载能力，面板仍可加载，但星图可能不可用。
 - 只依赖 `systemPrompt` 与 `tools`；`webServer` / `llm` / `settings` 是可选能力，`ctx.inject` 按需挂——没装这些服务的宿主上插件照样加载，只是没有面板与收盘。
 - 收盘定时器随 DSH 进程存活：DSH 没开就不跑，过点启动会补跑；每个会话各挂一个定时器，但靠共享的 `digest-state.json` 保证一天只写一次，写摘要还有跨进程锁。
 - 并发写入用 `.dsh-memory/lock` 短时锁 + 写前比对 `expectedUpdatedAt`；同一台机器两个班次同时写，也不会悄悄覆盖。
@@ -189,16 +190,16 @@ node scripts/preview.mjs docs/sample-vault       # 看 L0 文本
 
 ## 静态检查
 
-面板是手写 `h()` 的单文件组件，最容易出的错是**把 hook 写在 early return 之后**——面板一打开 hook 数量变，React 直接崩，整块面板消失（不报错、只是没了）。
+面板与星图是手写 `h()` 的组件（入口 `lib/client.js`，星图 chunk `lib/client.graph.js`），最容易出的错是**把 hook 写在 early return 之后**——面板一打开 hook 数量变，React 直接崩，整块面板消失（不报错、只是没了）。
 
 现在用 ESLint 的 `react-hooks` 规则把这类问题变成会报错的东西：
 
 ```bash
 npm install            # 只装 devDependencies（DSH 安装插件时不装）
-npm run lint           # = eslint lib/client.js
+npm run lint           # = eslint domain/ lib/ infrastructure/ index.js
 ```
 
-CI 里也跑同一份（见 `.github/workflows/test.yml` 的 `lint` 任务）。改完 `lib/client.js` 先跑 `npm run lint`，比等面板打不开再查省事。
+CI 里也跑同一份（见 `.github/workflows/test.yml` 的 `lint` 任务）。`npm test` 会跑全部 selftest 与 `scripts/platform-check.mjs`；CI 在 Ubuntu / Windows / macOS 的 Node 20 与 22 上跑测试，lint 在 Ubuntu Node 20 上跑。改完客户端代码先跑 `npm run lint`，比等面板打不开再查省事。
 
 ## License
 

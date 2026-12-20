@@ -2,7 +2,7 @@ name: test
 
 on:
   push:
-    branches: [main]
+    branches: [main, v0.4.0]
   pull_request:
 
 jobs:
@@ -16,17 +16,18 @@ jobs:
       - name: react-hooks 规则（hook 写错位置直接红）
         run: |
           npm install --no-audit --no-fund --legacy-peer-deps
-          npx eslint lib/ index.js
+          npx eslint domain/ lib/ infrastructure/ index.js
   test:
-    runs-on: ubuntu-latest
+    runs-on: ${{ matrix.os }}
     strategy:
       fail-fast: false
       matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
         node: [20, 22]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: ${{ matrix.node }}
-      - name: 全套脚本（smoke + selftest）
+      - name: 全套脚本（smoke + selftest + platform-check）
         run: npm test

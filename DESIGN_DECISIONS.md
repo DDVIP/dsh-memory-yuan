@@ -100,7 +100,7 @@ L1 是词面匹配，不是语义检索。这是刻意的：嵌入模型要额�
 
 ## 7. 暂不打算改
 
-- **拆组件**：`lib/client.js` 的 `MemoryPanel` 仍然很大（已抽出 `SettingsView` / `StreamsView`）。但它崩溃的根因是「hook 写在 early return 之后」，这类问题用 `eslint-plugin-react-hooks` 的 `rules-of-hooks` 在 CI 里拦，加上 `ErrorBoundary` 兜底，比继续搬运代码更不容易引入新 bug。以后要改面板功能时再按功能拆。
+- **拆组件（2026-12-20 更新）**：v0.4.3 已把星图从 `lib/client.js` 拆到 `lib/client.graph.js`，通过 `__ModuleLoader__` 的 chunk 机制加载（见第 12 节）。`MemoryPanel` 仍保留单文件，hook 顺序由 `eslint-plugin-react-hooks` 的 `rules-of-hooks` 在 CI 里拦，加上 `ErrorBoundary` 兜底；以后按功能继续拆。
 - **3D 星图**：只做「能转、能缩放、点得中」，不做物理或更精细的动画。斜向拖动时 yaw 和 pitch 同时变是三维旋转的正常现象，不再「修」它。
 - **更花哨的收盘**：收盘只做「3–6 句当天归拢」，不做周报/月报生成——那是另一件事。
 
@@ -139,3 +139,11 @@ L1 是词面匹配，不是语义检索。这是刻意的：嵌入模型要额�
 **决定（2026-12-20）**：近期块（`inject.recentBlock.enabled`）默认关闭；启用时每个 session 只在首轮注入一次，后续轮次仅当用户显式点名时才再注入。候选限 `decision`/`preference`/`project-state`、`lifecycle: active`、`trust: verified`、`occurred_at`（无则 `created_at`）在 7 天内；按 `recency×0.6 + importance/100×0.4` 排序，最多 5 条、最多 600 估算 token，且受总预算和 L0 占用的剩余额度约束；与 L0 去重、不占 L1 已注入名额。首轮即使没选出条目也写 `recentSeen: []` 标记该会话已尝试。
 
 **搜索语法**：`memory_search` 与流水搜索共用 `type:`/`tag:`/`before:`/`after:` 前缀（`type:daily|project` 只用于流水）；未知前缀、空值、非法日期按普通词处理；`before`/`after` 对记忆按 `updated` 日期严格过滤，对流水只按 Daily 文件名日期过滤（项目日志不受日期限制）。
+
+## 12. UI 拆分与三平台 CI（v0.4.3）
+
+**探针结论（2026-12-20）**：运行时 `3.0.0-rc.3` 的 `@deepseek-ai/dsh-client-modules` 支持 `window.__ModuleLoader__.load({ id, chunk: 'client.<name>.js', factory(require) { const module = { exports: {} }; ...; return module.exports; } })`；入口用 `deps: ['./client.<name>.js']` 声明，`require('./client.<name>.js')` 同步取导出；宿主静态路由只接受同目录、匹配 `client.<name>.js` 的 chunk 文件（不接受 `client.node.js`）。因此星图物理拆分为 `lib/client.graph.js`，入口 `lib/client.js` 保留，`dsh-memory-yuan` 的 client 入口不变。
+
+**体检页签**：星图顶部新增「体检」只读页签，复用 `/review` 五组单子（stale / unused / merge / noEvidence / expired）；点击条目回星图高亮对应节点，不改变任何状态。
+
+**CI**：`.github/workflows/test.yml` 在 Ubuntu / Windows / macOS × Node 20 / 22 跑 `npm test`（含 `scripts/platform-check.mjs`：CRLF 读写、嵌套中文/空格路径、符号链接拒绝、原子 rename），lint 在 Ubuntu Node 20 上跑。Windows 上脚本只用 Node 实现，不依赖 POSIX 命令。

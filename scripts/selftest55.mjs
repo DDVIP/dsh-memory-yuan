@@ -157,7 +157,10 @@ await check('POST /ui：越界 400', async () => {
 });
 
 await check('client 里有星图设置块与阈值读取', () => {
-  const text = fs.readFileSync(new URL('../lib/client.js', import.meta.url), 'utf8');
+  const text =
+    fs.readFileSync(new URL('../lib/client.js', import.meta.url), 'utf8') +
+    '\n' +
+    fs.readFileSync(new URL('../lib/client.graph.js', import.meta.url), 'utf8');
   assert.ok(text.includes("const graphSettingsBlock = h("), '缺设置块');
   assert.ok(text.includes('loadUiPrefs'), '缺 loadUiPrefs');
   assert.ok(text.includes('data.nodes.length > clusterLimit'), '缺阈值读取');
