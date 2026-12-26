@@ -270,7 +270,7 @@ await check('memory_review 出三张单子：过时 / 没用 / 可合并', async
 
 await check('memory_review 工具可调用，只出单子不改 status', async () => {
   const v = newVault();
-  const old = new Date(Date.now() - 90 * DAY);
+  const old = new Date(new Date('2026-11-23').getTime() - 90 * DAY);
   const created = createMemory({ vaultPath: v, title: '老得没人管的条目', type: 'knowledge', content: 'x', status: 'verified', now: old });
   const tools = toolsFor(v);
   const review = await tools.memory_review.execute({ now: '2026-11-23' }, {});
@@ -281,7 +281,7 @@ await check('memory_review 工具可调用，只出单子不改 status', async (
 
 await check('memory_review 的渲染里有三张单子的标题', async () => {
   const v = newVault();
-  const old = new Date(Date.now() - 90 * DAY);
+  const old = new Date(new Date('2026-11-23').getTime() - 90 * DAY);
   createMemory({ vaultPath: v, title: '又是老条目', type: 'knowledge', content: 'x', status: 'verified', now: old });
   const tools = toolsFor(v);
   const review = await tools.memory_review.execute({ now: '2026-11-23' }, {});

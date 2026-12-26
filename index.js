@@ -24,7 +24,7 @@ import { charCount, l0Snapshot, l1Snapshot, recentSnapshot, readHits, readInject
 import { registerRoutes } from './lib/api.js';
 import { runDigestNow, startDigestScheduler } from './lib/digest-scheduler.js';
 import { effectiveL1Options } from './lib/l1settings.js';
-import { makeTrustedRequest } from './lib/gate.js';
+import { makeTrustedRequest, watchAuthentication } from './lib/gate.js';
 import { estimateTokens } from './domain/recall.js';
 
 export const name = 'memory-yuan';
@@ -215,24 +215,14 @@ export function apply(ctx, config = {}) {
   }
 
   // ---- 浏览器信任闸：路由只服务 DSH 自己的页面，别的网页一律 403 ----
-  // DSH 0.2.3+ 用 connection.admit（要先声明 connection.authentication 才读得到），
+  // DSH 0.2.3+ 用 connection.admit（要先声明认证关联服务才读得到）；
+  // 0.4 起键名是 connection:authentication，0.3 及以前是 connection.authentication。
   // 更早的宿主用 connection.requestRejection；两个都没有就维持原行为（只绑本机）。
   let gateCtx = null;
   ctx.effect(
-    () => {
-      const scope = ctx.inject(['connection', 'connection.authentication'], (loginCtx) => {
-        gateCtx = loginCtx;
-        return () => {
-          if (gateCtx === loginCtx) gateCtx = null;
-        };
-      });
-      return () => {
-        try {
-          scope?.dispose?.();
-        } catch {}
-        gateCtx = null;
-      };
-    },
+    () => watchAuthentication(ctx, (loginCtx) => {
+      gateCtx = loginCtx;
+    }),
     { label: 'memory-yuan: browser trust gate' },
   );
   const trustedRequest = makeTrustedRequest({
