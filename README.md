@@ -177,7 +177,7 @@ node scripts/preview.mjs docs/sample-vault       # 看 L0 文本
 
 ## 兼容与边界
 
-- 兼容范围：DSH `0.2.1-rc.2` ~ `0.4.0-alpha.1`（`engines.dsh` 为 `>=0.2.1-rc.2 <0.5.0-0`）。0.4 起认证关联服务键名改为 `connection:authentication`，插件同时兼容旧的 `connection.authentication`（0.4-alpha.1 的兼容层两个都接受，代码只绑定先到的一个）。0.3 上需要处理的三处：`engines.dsh` 范围曾不含 0.3.0-rc.1、`dsh.client.inject` 引用了 0.3 已不存在的 `@deepseek-ai/dsh-client-runtime`、bundle 的 `cordis.patch.yml` 被写坏（`- insert:` 被折进注释行，插件行从未插入）。
+- 兼容范围：DSH `0.2.1-rc.2` ~ `0.4.x`（`engines.dsh` 为 `>=0.2.1-rc.2 <0.5.0-0`；已在 `0.4.0-rc.2` 上确认正常加载）。0.4 起认证关联服务键名改为 `connection:authentication`，插件同时兼容旧的 `connection.authentication`（0.4 的兼容层两个都接受，代码只绑定先到的一个）。0.3 上需要处理的三处：`engines.dsh` 范围曾不含 0.3.0-rc.1、`dsh.client.inject` 引用了 0.3 已不存在的 `@deepseek-ai/dsh-client-runtime`、bundle 的 `cordis.patch.yml` 被写坏（`- insert:` 被折进注释行，插件行从未插入）。
 - **客户端 chunk**：v0.4.3 起星图在 `lib/client.graph.js`，入口通过 `deps: ['./client.graph.js']` 声明并同步 `require('./client.graph.js')`。依赖宿主的 `__ModuleLoader__` 支持同名目录下的 `client.<name>.js` chunk；不支持 chunk 的旧宿主客户端会加载失败（面板也不可用），请升级 DSH 或回退到 0.4.2 及以前的单文件版本。
 - 只依赖 `systemPrompt` 与 `tools`；`webServer` / `llm` / `settings` 是可选能力，`ctx.inject` 按需挂——没装这些服务的宿主上插件照样加载，只是没有面板与收盘。
 - 收盘定时器随 DSH 进程存活：DSH 没开就不跑，过点启动会补跑；每个会话各挂一个定时器，但靠共享的 `digest-state.json` 保证一天只写一次，写摘要还有跨进程锁。

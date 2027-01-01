@@ -5,6 +5,7 @@
 - 适配 DSH 0.4.0-alpha.1：认证关联服务优先使用 `connection:authentication`，保留 `connection.authentication` 回退以兼容 0.3 及更早版本。
 - `engines.dsh` 与可选 peerDependencies 范围放宽为 `>=0.2.1-rc.2 <0.5.0-0`。
 - 新增 `watchAuthentication` 兼容性测试（新键、旧键、兼容层双键只绑定一次）。
+- 验证兼容 DSH 0.4.0-rc.2；README 兼容范围更新至 0.4.x。
 
 ## 0.4.4 — 2026-12-20
 
